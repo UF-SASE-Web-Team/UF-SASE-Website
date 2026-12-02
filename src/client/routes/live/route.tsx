@@ -38,7 +38,7 @@ function LiveGate() {
     );
   }
   if (auth.status === "signed-out") {
-    return <LiveSignIn error={auth.error} busy={auth.busy} onSignIn={auth.signIn} />;
+    return <LiveSignIn pairing={auth.pairing} error={auth.error} onNewCode={auth.newCode} />;
   }
   return <Outlet />;
 }

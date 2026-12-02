@@ -1,46 +1,47 @@
+import type { HostPairing } from "@client/api/liveQuiz";
 import { Button } from "@ui/button";
-import { Input } from "@ui/input";
-import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
 interface LiveSignInProps {
+  pairing: HostPairing | null;
   error: string | null;
-  busy: boolean;
-  onSignIn: (identifier: string, password: string) => void;
+  onNewCode: () => void;
 }
 
-/** Officer sign-in with the SASE app account. */
-export function LiveSignIn({ busy, error, onSignIn }: LiveSignInProps) {
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
+/** Signed out: an officer approves this code in the SASE app to sign the page in. */
+export function LiveSignIn({ error, onNewCode, pairing }: LiveSignInProps) {
+  const appLink = pairing ? `ufsasemobile://admin/host?code=${pairing.code}` : "";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#141B4B] p-6">
-      <form
-        className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-8 dark:bg-neutral-900"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSignIn(identifier, password);
-        }}
-      >
+      <div className="flex w-full max-w-lg flex-col items-center gap-6 rounded-2xl bg-white p-8 text-center text-black">
         <h1 className="font-oswald text-3xl font-bold">Host a live quiz</h1>
-        <p className="font-redhat text-sm text-muted-foreground">Sign in with your SASE app account. Only officers can host.</p>
-        <label className="flex flex-col gap-1 font-redhat text-sm font-semibold">
-          Username or email
-          <Input autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} required />
-        </label>
-        <label className="flex flex-col gap-1 font-redhat text-sm font-semibold">
-          Password
-          <Input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-        </label>
+        <p className="font-redhat text-muted-foreground">
+          Sign in from the SASE app: scan this code with your phone&apos;s camera, or open <strong>Officer Tools → Host Quiz</strong> and enter the
+          number. Only officers can host.
+        </p>
+        {pairing ? (
+          <>
+            <QRCodeSVG value={appLink} size={200} level="M" aria-label="QR code to sign in from the SASE app" />
+            <p className="font-oswald text-6xl font-bold tracking-[0.2em]" aria-label={`Code ${pairing.code.split("").join(" ")}`}>
+              {pairing.code}
+            </p>
+            <p className="font-redhat text-sm text-muted-foreground" aria-live="polite">
+              Waiting for approval in the app… The code changes every 5 minutes.
+            </p>
+          </>
+        ) : (
+          !error && <p className="font-redhat">Getting a code…</p>
+        )}
         {error && (
           <p role="alert" className="font-redhat text-sm text-red-600">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+        <Button variant="outline" onClick={onNewCode}>
+          New code
         </Button>
-      </form>
+      </div>
     </div>
   );
 }

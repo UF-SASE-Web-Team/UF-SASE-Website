@@ -55,7 +55,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=""  # Its publishable key (public, safe in the bro
 ```
 See `src/server/env.ts`, `src/client/env.ts` and `scripts/env.ts` for the authoritative list.
 
-`/live` is where officers host the live GBM quiz on the projector. It signs in with the SASE app account (not the website account) and talks to the app's Supabase directly; to try it locally, point the two `VITE_SUPABASE_*` variables at the app repo's local stack (`npx supabase status`).
+`/live` is where officers host the live GBM quiz on the projector. An officer signs it in from the SASE app (Officer Tools → Host Quiz, or by scanning the QR code on the page), not with a website account. The page talks to the app's Supabase directly; to try it locally, point the two `VITE_SUPABASE_*` variables at the app repo's local stack (`npx supabase status`).
 
 ### Initializing the Local Database/Environment
 

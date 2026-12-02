@@ -32,6 +32,7 @@
     "@modelcontextprotocol/sdk": "^1.27.1",
     "@radix-ui/react-checkbox": "^1.1.1",
     "@radix-ui/react-slot": "^1.1.0",
+    "@supabase/supabase-js": "^2.117.2",
     "@t3-oss/env-core": "^0.11.1",
     "@tanstack/react-query": "^5.56.2",
     "@tanstack/react-query-devtools": "^5.56.2",

@@ -17,7 +17,6 @@ export const emptyQuestion = (): QuizQuestionDraft => ({
   correct_option: 0,
   time_limit_seconds: 20,
   explanation: null,
-  points_multiplier: 1,
 });
 
 export const trueFalseQuestion = (): QuizQuestionDraft => ({ ...emptyQuestion(), options: ["True", "False"], time_limit_seconds: 10 });

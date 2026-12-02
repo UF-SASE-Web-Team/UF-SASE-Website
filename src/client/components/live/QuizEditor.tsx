@@ -7,11 +7,6 @@ import { Textarea } from "@ui/textarea";
 import { ANSWER_LOOKS } from "./answerLooks";
 
 const TIME_LIMITS = [5, 10, 20, 30, 60, 90, 120];
-const POINTS = [
-  { value: 1, label: "Standard points" },
-  { value: 2, label: "Double points" },
-  { value: 0, label: "No points (warm-up)" },
-] as const;
 
 interface QuizEditorProps {
   draft: QuizDraft;
@@ -189,21 +184,6 @@ export function QuizEditor({ disabled, draft, errors, onChange, showDescription 
                   {[...new Set([...TIME_LIMITS, question.time_limit_seconds])].map((seconds) => (
                     <option key={seconds} value={seconds}>
                       {seconds} seconds
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-3 font-redhat text-sm font-semibold">
-                Points
-                <select
-                  className="h-10 rounded-md border border-input bg-background px-3"
-                  value={question.points_multiplier}
-                  disabled={disabled}
-                  onChange={(event) => updateQuestion(index, (q) => ({ ...q, points_multiplier: Number(event.target.value) as 0 | 1 | 2 }))}
-                >
-                  {POINTS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
                     </option>
                   ))}
                 </select>

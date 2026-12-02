@@ -28,7 +28,6 @@ export const quizHostStateSchema = z.object({
       prompt: z.string(),
       options: z.array(z.string()),
       time_limit_seconds: z.number(),
-      points_multiplier: z.number().optional(),
     })
     .nullable(),
   question_started_at: z.string().nullable(),
@@ -55,8 +54,6 @@ export const quizQuestionDraftSchema = z
     time_limit_seconds: z.number().int().min(5, "Allow at least 5 seconds.").max(120, "Allow at most 120 seconds."),
     // Shown on the projector and phones after the reveal.
     explanation: z.string().trim().max(300, "Keep the explanation under 300 characters.").nullish(),
-    // 0 = no points, 1 = standard, 2 = double points.
-    points_multiplier: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(1),
   })
   .refine((question) => question.correct_option < question.options.length, {
     message: "Mark the correct answer.",

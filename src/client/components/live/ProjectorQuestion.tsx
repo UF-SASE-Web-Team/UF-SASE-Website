@@ -25,8 +25,6 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
       <div className="flex items-center justify-between font-redhat text-xl text-white/70">
         <span className="flex items-center gap-3">
           Question {state.position + 1} of {state.question_count}
-          {question.points_multiplier === 2 && <span className="rounded-full bg-[#FFC42F] px-3 py-1 font-bold text-black">Double points</span>}
-          {question.points_multiplier === 0 && <span className="rounded-full bg-white/20 px-3 py-1">No points</span>}
         </span>
         {!revealed && startsIn <= 0 && (
           <span aria-live="polite">

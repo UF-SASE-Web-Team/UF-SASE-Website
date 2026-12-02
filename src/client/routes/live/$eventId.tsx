@@ -1,4 +1,4 @@
-import { fetchGbm } from "@client/api/liveQuiz";
+import { fetchGbm, listLibraryQuizzes } from "@client/api/liveQuiz";
 import { HostControls } from "@components/live/HostControls";
 import { ProjectorLobby } from "@components/live/ProjectorLobby";
 import { ProjectorQuestion } from "@components/live/ProjectorQuestion";
@@ -9,6 +9,7 @@ import { useLiveQuizHost, type HostView } from "@hooks/useLiveQuizHost";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@ui/button";
+import { useState } from "react";
 
 export const Route = createFileRoute("/live/$eventId")({
   component: LiveEventPage,
@@ -61,6 +62,9 @@ interface EditQuizProps {
 function EditQuiz({ eventId, hostError, onStart, starting }: EditQuizProps) {
   const gbm = useQuery({ queryKey: ["live-gbm", eventId], queryFn: () => fetchGbm(eventId) });
   const editor = useLiveQuizEditor(eventId);
+  const library = useQuery({ queryKey: ["live-quiz-library"], queryFn: listLibraryQuizzes });
+  const [libraryPick, setLibraryPick] = useState("");
+  const [copied, setCopied] = useState(false);
 
   if (gbm.isSuccess && !gbm.data) {
     return (
@@ -99,6 +103,45 @@ function EditQuiz({ eventId, hostError, onStart, starting }: EditQuizProps) {
         </Button>
       </div>
       {!canStart && editor.draft && <p className="font-redhat text-sm text-muted-foreground">Save your changes to open the lobby.</p>}
+
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4">
+        <label className="flex min-w-60 flex-1 flex-col gap-1 font-redhat text-sm font-semibold">
+          Use a quiz from the library
+          <select
+            className="h-12 rounded-xl border border-input bg-background px-3 font-normal"
+            value={libraryPick}
+            disabled={editor.saving || !library.data?.length}
+            onChange={(event) => setLibraryPick(event.target.value)}
+          >
+            <option value="">{library.data?.length ? "Choose a quiz…" : "No quizzes in the library yet"}</option>
+            {library.data?.map((quiz) => (
+              <option key={quiz.quiz_id} value={quiz.quiz_id}>
+                {quiz.title} ({quiz.question_count} {quiz.question_count === 1 ? "question" : "questions"})
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          variant="outline"
+          disabled={!libraryPick || editor.saving}
+          onClick={() => {
+            if (editor.hasSavedQuiz && !window.confirm("Replace this GBM's questions with the library quiz?")) return;
+            editor.loadFromLibrary(libraryPick);
+            setLibraryPick("");
+          }}
+        >
+          Use this quiz
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!editor.draft || editor.saving}
+          onClick={async () => {
+            if (await editor.copyToLibrary()) setCopied(true);
+          }}
+        >
+          {copied ? "Saved to library" : "Save a copy to the library"}
+        </Button>
+      </div>
       {error && (
         <p role="alert" className="font-redhat text-red-600">
           {error}

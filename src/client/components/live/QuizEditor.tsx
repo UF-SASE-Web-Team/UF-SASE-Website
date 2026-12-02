@@ -1,4 +1,4 @@
-import { emptyQuestion } from "@hooks/useLiveQuizEditor";
+import { emptyQuestion, trueFalseQuestion } from "@hooks/useLiveQuizEditor";
 import type { QuizDraft, QuizQuestionDraft } from "@schema/liveQuizSchema";
 import { cn } from "@shared/utils";
 import { Button } from "@ui/button";
@@ -6,17 +6,24 @@ import { Input } from "@ui/input";
 import { Textarea } from "@ui/textarea";
 import { ANSWER_LOOKS } from "./answerLooks";
 
-const TIME_LIMITS = [10, 20, 30, 60];
+const TIME_LIMITS = [5, 10, 20, 30, 60, 90, 120];
+const POINTS = [
+  { value: 1, label: "Standard points" },
+  { value: 2, label: "Double points" },
+  { value: 0, label: "No points (warm-up)" },
+] as const;
 
 interface QuizEditorProps {
   draft: QuizDraft;
+  /** Library quizzes have a description; GBM quizzes don't. */
+  showDescription?: boolean;
   errors: Record<string, string>;
   disabled: boolean;
   onChange: (update: (current: QuizDraft) => QuizDraft) => void;
 }
 
 /** Write the quiz: a title and up to 30 questions with 2-4 answers each. */
-export function QuizEditor({ disabled, draft, errors, onChange }: QuizEditorProps) {
+export function QuizEditor({ disabled, draft, errors, onChange, showDescription = false }: QuizEditorProps) {
   const updateQuestion = (index: number, update: (question: QuizQuestionDraft) => QuizQuestionDraft) =>
     onChange((current) => ({ ...current, questions: current.questions.map((q, i) => (i === index ? update(q) : q)) }));
 
@@ -50,6 +57,19 @@ export function QuizEditor({ disabled, draft, errors, onChange }: QuizEditorProp
         />
         {errors.title && <span className="text-sm font-normal text-red-600">{errors.title}</span>}
       </label>
+
+      {showDescription && (
+        <label className="flex flex-col gap-1 font-redhat font-semibold">
+          Description <span className="font-normal text-muted-foreground">(optional, for officers picking a quiz)</span>
+          <Textarea
+            value={draft.description ?? ""}
+            maxLength={300}
+            disabled={disabled}
+            onChange={(event) => onChange((current) => ({ ...current, description: event.target.value }))}
+          />
+          {errors.description && <span className="text-sm font-normal text-red-600">{errors.description}</span>}
+        </label>
+      )}
 
       {draft.questions.map((question, index) => {
         const number = index + 1;
@@ -157,20 +177,49 @@ export function QuizEditor({ disabled, draft, errors, onChange }: QuizEditorProp
               )}
             </div>
 
-            <label className="flex items-center gap-3 font-redhat text-sm font-semibold">
-              Time to answer
-              <select
-                className="h-10 rounded-md border border-input bg-background px-3"
-                value={question.time_limit_seconds}
+            <div className="flex flex-wrap items-center gap-6">
+              <label className="flex items-center gap-3 font-redhat text-sm font-semibold">
+                Time to answer
+                <select
+                  className="h-10 rounded-md border border-input bg-background px-3"
+                  value={question.time_limit_seconds}
+                  disabled={disabled}
+                  onChange={(event) => updateQuestion(index, (q) => ({ ...q, time_limit_seconds: Number(event.target.value) }))}
+                >
+                  {[...new Set([...TIME_LIMITS, question.time_limit_seconds])].map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds} seconds
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-3 font-redhat text-sm font-semibold">
+                Points
+                <select
+                  className="h-10 rounded-md border border-input bg-background px-3"
+                  value={question.points_multiplier}
+                  disabled={disabled}
+                  onChange={(event) => updateQuestion(index, (q) => ({ ...q, points_multiplier: Number(event.target.value) as 0 | 1 | 2 }))}
+                >
+                  {POINTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1 font-redhat text-sm font-semibold">
+              Explanation <span className="font-normal text-muted-foreground">(optional, shown after the answer is revealed)</span>
+              <Textarea
+                aria-label={`Question ${number} explanation`}
+                placeholder="Why this is the answer, or a fun fact"
+                value={question.explanation ?? ""}
+                maxLength={300}
                 disabled={disabled}
-                onChange={(event) => updateQuestion(index, (q) => ({ ...q, time_limit_seconds: Number(event.target.value) }))}
-              >
-                {[...new Set([...TIME_LIMITS, question.time_limit_seconds])].map((seconds) => (
-                  <option key={seconds} value={seconds}>
-                    {seconds} seconds
-                  </option>
-                ))}
-              </select>
+                onChange={(event) => updateQuestion(index, (q) => ({ ...q, explanation: event.target.value }))}
+              />
             </label>
 
             {error && (
@@ -184,15 +233,34 @@ export function QuizEditor({ disabled, draft, errors, onChange }: QuizEditorProp
 
       {errors.questions && <p className="font-redhat text-sm text-red-600">{errors.questions}</p>}
       {draft.questions.length < 30 && (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          disabled={disabled}
-          onClick={() => onChange((current) => ({ ...current, questions: [...current.questions, emptyQuestion()] }))}
-        >
-          Add question
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => onChange((current) => ({ ...current, questions: [...current.questions, emptyQuestion()] }))}
+          >
+            Add multiple choice
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => onChange((current) => ({ ...current, questions: [...current.questions, trueFalseQuestion()] }))}
+          >
+            Add true or false
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() =>
+              onChange((current) => ({ ...current, questions: [...current.questions, { ...current.questions[current.questions.length - 1] }] }))
+            }
+          >
+            Duplicate last question
+          </Button>
+        </div>
       )}
     </div>
   );

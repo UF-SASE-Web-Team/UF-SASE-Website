@@ -23,8 +23,10 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
   return (
     <div className="flex flex-1 flex-col gap-8">
       <div className="flex items-center justify-between font-redhat text-xl text-white/70">
-        <span>
+        <span className="flex items-center gap-3">
           Question {state.position + 1} of {state.question_count}
+          {question.points_multiplier === 2 && <span className="rounded-full bg-[#FFC42F] px-3 py-1 font-bold text-black">Double points</span>}
+          {question.points_multiplier === 0 && <span className="rounded-full bg-white/20 px-3 py-1">No points</span>}
         </span>
         {!revealed && startsIn <= 0 && (
           <span aria-live="polite">
@@ -88,6 +90,9 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
               );
             })}
           </div>
+          {revealed && state.explanation && (
+            <p className="rounded-2xl bg-white/10 px-6 py-4 text-center font-redhat text-2xl md:text-3xl">{state.explanation}</p>
+          )}
         </>
       )}
     </div>

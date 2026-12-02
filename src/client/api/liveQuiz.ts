@@ -9,21 +9,37 @@ const fail = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
 };
 
-/** Sign in with an app email, or a username via the app's login function. */
-export async function signInToLiveQuiz(identifier: string, password: string): Promise<void> {
+export interface HostPairing {
+  pairingId: string;
+  code: string;
+  secret: string;
+  expiresAt: string;
+}
+
+/** Ask for a code an officer approves in the SASE app (Officer Tools → Host Quiz). */
+export async function createHostPairing(): Promise<HostPairing> {
+  const { data, error } = await getSupabase().rpc("create_quiz_host_pairing");
+  fail(error);
+  const pairing = z.object({ pairing_id: z.string(), code: z.string(), secret: z.string(), expires_at: z.string() }).parse(data);
+  return { pairingId: pairing.pairing_id, code: pairing.code, secret: pairing.secret, expiresAt: pairing.expires_at };
+}
+
+/**
+ * Check whether the code was approved. Once it is, signs this browser in as
+ * the approving officer and returns "approved".
+ */
+export async function claimHostPairing(pairing: HostPairing): Promise<"pending" | "expired" | "approved"> {
   const supabase = getSupabase();
-  const login = identifier.trim();
-  if (login.includes("@")) {
-    const { error } = await supabase.auth.signInWithPassword({ email: login, password });
-    if (error) throw new Error(error.status === 400 ? "Wrong email or password." : error.message);
-    return;
-  }
-  const { data, error } = await supabase.functions.invoke("login", { body: { username: login, password } });
-  if (error) throw new Error("Couldn't sign in. Try your email instead.");
-  if (data?.status !== "ok")
-    throw new Error(data?.status === "unconfirmed" ? "Verify your email in the SASE app first." : "Wrong username or password.");
-  const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
-  fail(sessionError);
+  const { data, error } = await supabase.functions.invoke("quiz-host-claim", {
+    body: { pairing_id: pairing.pairingId, secret: pairing.secret },
+  });
+  if (error) throw new Error("Couldn't reach the SASE app. Check your connection.");
+  const claim = z.object({ status: z.string(), token_hash: z.string().optional() }).parse(data);
+  if (claim.status === "pending") return "pending";
+  if (claim.status !== "approved" || !claim.token_hash) return "expired";
+  const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: claim.token_hash, type: "email" });
+  fail(verifyError);
+  return "approved";
 }
 
 export async function signOutOfLiveQuiz(): Promise<void> {

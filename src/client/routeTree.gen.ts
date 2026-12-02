@@ -44,13 +44,16 @@ import { Route as BlogsImport } from './routes/blogs'
 import { Route as AuthedImport } from './routes/authed'
 import { Route as AboutImport } from './routes/about'
 import { Route as ProfileRouteImport } from './routes/profile/route'
+import { Route as LiveRouteImport } from './routes/live/route'
 import { Route as IndexImport } from './routes/index'
 import { Route as ProfileIndexImport } from './routes/profile/index'
+import { Route as LiveIndexImport } from './routes/live/index'
 import { Route as ProfileSettingsImport } from './routes/profile/settings'
 import { Route as ProfileSecurityImport } from './routes/profile/security'
 import { Route as ProfileInfoImport } from './routes/profile/info'
 import { Route as ProfileAlumniBankImport } from './routes/profile/alumni-bank'
 import { Route as ProfileAdminImport } from './routes/profile/admin'
+import { Route as LiveEventIdImport } from './routes/live/$eventId'
 import { Route as UsersUsernameIdImport } from './routes/users/$username/$id'
 
 // Create/Update Routes
@@ -253,6 +256,12 @@ const ProfileRouteRoute = ProfileRouteImport.update({
   getParentRoute: () => rootRoute,
 } as any)
 
+const LiveRouteRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRoute,
+} as any)
+
 const IndexRoute = IndexImport.update({
   id: '/',
   path: '/',
@@ -263,6 +272,12 @@ const ProfileIndexRoute = ProfileIndexImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ProfileRouteRoute,
+} as any)
+
+const LiveIndexRoute = LiveIndexImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LiveRouteRoute,
 } as any)
 
 const ProfileSettingsRoute = ProfileSettingsImport.update({
@@ -295,6 +310,12 @@ const ProfileAdminRoute = ProfileAdminImport.update({
   getParentRoute: () => ProfileRouteRoute,
 } as any)
 
+const LiveEventIdRoute = LiveEventIdImport.update({
+  id: '/$eventId',
+  path: '/$eventId',
+  getParentRoute: () => LiveRouteRoute,
+} as any)
+
 const UsersUsernameIdRoute = UsersUsernameIdImport.update({
   id: '/users/$username/$id',
   path: '/users/$username/$id',
@@ -310,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexImport
+      parentRoute: typeof rootRoute
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRoute
     }
     '/profile': {
@@ -543,6 +571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebdevImport
       parentRoute: typeof rootRoute
     }
+    '/live/$eventId': {
+      id: '/live/$eventId'
+      path: '/$eventId'
+      fullPath: '/live/$eventId'
+      preLoaderRoute: typeof LiveEventIdImport
+      parentRoute: typeof LiveRouteImport
+    }
     '/profile/admin': {
       id: '/profile/admin'
       path: '/admin'
@@ -578,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileSettingsImport
       parentRoute: typeof ProfileRouteImport
     }
+    '/live/': {
+      id: '/live/'
+      path: '/'
+      fullPath: '/live/'
+      preLoaderRoute: typeof LiveIndexImport
+      parentRoute: typeof LiveRouteImport
+    }
     '/profile/': {
       id: '/profile/'
       path: '/'
@@ -596,6 +638,20 @@ declare module '@tanstack/react-router' {
 }
 
 // Create and export the route tree
+
+interface LiveRouteRouteChildren {
+  LiveEventIdRoute: typeof LiveEventIdRoute
+  LiveIndexRoute: typeof LiveIndexRoute
+}
+
+const LiveRouteRouteChildren: LiveRouteRouteChildren = {
+  LiveEventIdRoute: LiveEventIdRoute,
+  LiveIndexRoute: LiveIndexRoute,
+}
+
+const LiveRouteRouteWithChildren = LiveRouteRoute._addFileChildren(
+  LiveRouteRouteChildren,
+)
 
 interface ProfileRouteRouteChildren {
   ProfileAdminRoute: typeof ProfileAdminRoute
@@ -621,6 +677,7 @@ const ProfileRouteRouteWithChildren = ProfileRouteRoute._addFileChildren(
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/live': typeof LiveRouteRouteWithChildren
   '/profile': typeof ProfileRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/authed': typeof AuthedRoute
@@ -654,11 +711,13 @@ export interface FileRoutesByFullPath {
   '/userpage': typeof UserpageRoute
   '/verify-email': typeof VerifyEmailRoute
   '/webdev': typeof WebdevRoute
+  '/live/$eventId': typeof LiveEventIdRoute
   '/profile/admin': typeof ProfileAdminRoute
   '/profile/alumni-bank': typeof ProfileAlumniBankRoute
   '/profile/info': typeof ProfileInfoRoute
   '/profile/security': typeof ProfileSecurityRoute
   '/profile/settings': typeof ProfileSettingsRoute
+  '/live/': typeof LiveIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
@@ -697,11 +756,13 @@ export interface FileRoutesByTo {
   '/userpage': typeof UserpageRoute
   '/verify-email': typeof VerifyEmailRoute
   '/webdev': typeof WebdevRoute
+  '/live/$eventId': typeof LiveEventIdRoute
   '/profile/admin': typeof ProfileAdminRoute
   '/profile/alumni-bank': typeof ProfileAlumniBankRoute
   '/profile/info': typeof ProfileInfoRoute
   '/profile/security': typeof ProfileSecurityRoute
   '/profile/settings': typeof ProfileSettingsRoute
+  '/live': typeof LiveIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
@@ -709,6 +770,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRoute
   '/': typeof IndexRoute
+  '/live': typeof LiveRouteRouteWithChildren
   '/profile': typeof ProfileRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/authed': typeof AuthedRoute
@@ -742,11 +804,13 @@ export interface FileRoutesById {
   '/userpage': typeof UserpageRoute
   '/verify-email': typeof VerifyEmailRoute
   '/webdev': typeof WebdevRoute
+  '/live/$eventId': typeof LiveEventIdRoute
   '/profile/admin': typeof ProfileAdminRoute
   '/profile/alumni-bank': typeof ProfileAlumniBankRoute
   '/profile/info': typeof ProfileInfoRoute
   '/profile/security': typeof ProfileSecurityRoute
   '/profile/settings': typeof ProfileSettingsRoute
+  '/live/': typeof LiveIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
@@ -755,6 +819,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/live'
     | '/profile'
     | '/about'
     | '/authed'
@@ -788,11 +853,13 @@ export interface FileRouteTypes {
     | '/userpage'
     | '/verify-email'
     | '/webdev'
+    | '/live/$eventId'
     | '/profile/admin'
     | '/profile/alumni-bank'
     | '/profile/info'
     | '/profile/security'
     | '/profile/settings'
+    | '/live/'
     | '/profile/'
     | '/users/$username/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -830,16 +897,19 @@ export interface FileRouteTypes {
     | '/userpage'
     | '/verify-email'
     | '/webdev'
+    | '/live/$eventId'
     | '/profile/admin'
     | '/profile/alumni-bank'
     | '/profile/info'
     | '/profile/security'
     | '/profile/settings'
+    | '/live'
     | '/profile'
     | '/users/$username/$id'
   id:
     | '__root__'
     | '/'
+    | '/live'
     | '/profile'
     | '/about'
     | '/authed'
@@ -873,11 +943,13 @@ export interface FileRouteTypes {
     | '/userpage'
     | '/verify-email'
     | '/webdev'
+    | '/live/$eventId'
     | '/profile/admin'
     | '/profile/alumni-bank'
     | '/profile/info'
     | '/profile/security'
     | '/profile/settings'
+    | '/live/'
     | '/profile/'
     | '/users/$username/$id'
   fileRoutesById: FileRoutesById
@@ -885,6 +957,7 @@ export interface FileRouteTypes {
 
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LiveRouteRoute: typeof LiveRouteRouteWithChildren
   ProfileRouteRoute: typeof ProfileRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthedRoute: typeof AuthedRoute
@@ -923,6 +996,7 @@ export interface RootRouteChildren {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LiveRouteRoute: LiveRouteRouteWithChildren,
   ProfileRouteRoute: ProfileRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthedRoute: AuthedRoute,
@@ -970,6 +1044,7 @@ export const routeTree = rootRoute
       "filePath": "__root.tsx",
       "children": [
         "/",
+        "/live",
         "/profile",
         "/about",
         "/authed",
@@ -1008,6 +1083,13 @@ export const routeTree = rootRoute
     },
     "/": {
       "filePath": "index.tsx"
+    },
+    "/live": {
+      "filePath": "live/route.tsx",
+      "children": [
+        "/live/$eventId",
+        "/live/"
+      ]
     },
     "/profile": {
       "filePath": "profile/route.tsx",
@@ -1116,6 +1198,10 @@ export const routeTree = rootRoute
     "/webdev": {
       "filePath": "webdev.tsx"
     },
+    "/live/$eventId": {
+      "filePath": "live/$eventId.tsx",
+      "parent": "/live"
+    },
     "/profile/admin": {
       "filePath": "profile/admin.tsx",
       "parent": "/profile"
@@ -1135,6 +1221,10 @@ export const routeTree = rootRoute
     "/profile/settings": {
       "filePath": "profile/settings.tsx",
       "parent": "/profile"
+    },
+    "/live/": {
+      "filePath": "live/index.tsx",
+      "parent": "/live"
     },
     "/profile/": {
       "filePath": "profile/index.tsx",

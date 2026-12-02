@@ -50,8 +50,12 @@ TEST_USERNAME=""
 TEST_PASSWORD=""
 TEST_EMAIL=""
 LINKEDIN_MCP_URL=""               # Alumni bank refresh (optional)
+VITE_SUPABASE_URL=""              # SASE app's Supabase project, for the /live GBM quiz host (optional)
+VITE_SUPABASE_PUBLISHABLE_KEY=""  # Its publishable key (public, safe in the browser)
 ```
-See `src/server/env.ts` and `scripts/env.ts` for the authoritative list.
+See `src/server/env.ts`, `src/client/env.ts` and `scripts/env.ts` for the authoritative list.
+
+`/live` is where officers host the live GBM quiz on the projector. It signs in with the SASE app account (not the website account) and talks to the app's Supabase directly; to try it locally, point the two `VITE_SUPABASE_*` variables at the app repo's local stack (`npx supabase status`).
 
 ### Initializing the Local Database/Environment
 

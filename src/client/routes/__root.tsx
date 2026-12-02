@@ -1,7 +1,7 @@
 import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
 import { NotFound } from "@/client/components/NotFound";
 import { imageUrls } from "@assets/imageUrls";
-import { createRootRoute, Outlet, ScrollRestoration } from "@tanstack/react-router";
+import { createRootRoute, Outlet, ScrollRestoration, useRouterState } from "@tanstack/react-router";
 import { Body, Head, Html, Meta, Scripts } from "@tanstack/start";
 import * as React from "react";
 import { Toaster } from "react-hot-toast";
@@ -56,6 +56,8 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // The live quiz host is a full-screen projector view, without the site's header and footer.
+  const isLiveQuiz = useRouterState({ select: (state) => state.location.pathname.startsWith("/live") });
   return (
     <Html>
       <Head>
@@ -77,10 +79,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <Body>
         <Toaster />
         <div className="flex min-h-screen flex-col">
-          <Header />
+          {!isLiveQuiz && <Header />}
           {/* Main Content Area */}
           <main className="flex-grow bg-white dark:bg-black">{children}</main>
-          <Footer />
+          {!isLiveQuiz && <Footer />}
         </div>
         <ScrollRestoration />
         <Scripts />

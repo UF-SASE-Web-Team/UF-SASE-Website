@@ -9,6 +9,9 @@ interface ProjectorQuestionProps {
   now: number;
 }
 
+const WHEEL_RADIUS = 48;
+const WHEEL_LENGTH = 2 * Math.PI * WHEEL_RADIUS;
+
 /** A question: get-ready countdown, then the answers and the clock; after the reveal, how everyone answered. */
 export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionProps) {
   const question = state.question;
@@ -16,7 +19,11 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
 
   const revealed = state.status === "reveal";
   const startsIn = msUntil(state.question_started_at, offsetMs, now);
-  const secondsLeft = Math.max(0, Math.ceil(msUntil(state.question_ends_at, offsetMs, now) / 1000));
+  const msLeft = Math.max(0, msUntil(state.question_ends_at, offsetMs, now));
+  const secondsLeft = Math.ceil(msLeft / 1000);
+  const timeLeft = Math.min(1, msLeft / Math.max(1, question.time_limit_seconds * 1000));
+  const answering = !revealed && startsIn <= 0;
+  const hurry = secondsLeft <= 5;
   const counts = state.option_counts ?? [];
   const most = Math.max(1, ...counts);
 
@@ -33,7 +40,30 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
         )}
       </div>
 
-      <h1 className="text-center font-oswald text-5xl font-bold leading-tight md:text-7xl">{question.prompt}</h1>
+      {/* The wheel sits left of the question; an empty twin on the right keeps the question centred. */}
+      <div className="flex items-center gap-6">
+        {answering && (
+          <div className="relative flex size-28 shrink-0 items-center justify-center" role="timer" aria-label={`${secondsLeft} seconds left`}>
+            <svg aria-hidden viewBox="0 0 112 112" className="absolute inset-0 -rotate-90">
+              <circle cx="56" cy="56" r={WHEEL_RADIUS} fill="none" strokeWidth="10" className="stroke-white/20" />
+              <circle
+                cx="56"
+                cy="56"
+                r={WHEEL_RADIUS}
+                fill="none"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={WHEEL_LENGTH}
+                strokeDashoffset={WHEEL_LENGTH * (1 - timeLeft)}
+                className={cn("transition-[stroke-dashoffset] duration-300 ease-linear", hurry ? "stroke-[#EE5637]" : "stroke-white")}
+              />
+            </svg>
+            <span className={cn("font-oswald text-5xl font-bold", hurry && "text-[#EE5637]")}>{secondsLeft}</span>
+          </div>
+        )}
+        <h1 className="flex-1 text-center font-oswald text-5xl font-bold leading-tight md:text-7xl">{question.prompt}</h1>
+        {answering && <div aria-hidden className="size-28 shrink-0" />}
+      </div>
 
       {!revealed && startsIn > 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
@@ -42,20 +72,6 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
         </div>
       ) : (
         <>
-          {!revealed && (
-            <div className="flex items-center justify-center">
-              <span
-                className={cn(
-                  "flex size-28 items-center justify-center rounded-full border-8 font-oswald text-5xl font-bold",
-                  secondsLeft <= 5 ? "border-[#EE5637] text-[#EE5637]" : "border-white",
-                )}
-                role="timer"
-                aria-label={`${secondsLeft} seconds left`}
-              >
-                {secondsLeft}
-              </span>
-            </div>
-          )}
           <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
             {question.options.map((option, index) => {
               const look = ANSWER_LOOKS[index];
@@ -65,7 +81,7 @@ export function ProjectorQuestion({ now, offsetMs, state }: ProjectorQuestionPro
                 <div
                   key={look.letter}
                   className={cn(
-                    "relative flex min-h-28 items-center gap-5 overflow-hidden rounded-2xl px-6 py-5 text-black transition-opacity",
+                    "relative flex min-h-28 items-center gap-5 overflow-hidden rounded-2xl px-6 py-5 text-white transition-opacity",
                     look.className,
                     revealed && !correct && "opacity-35",
                     correct && "ring-8 ring-white",

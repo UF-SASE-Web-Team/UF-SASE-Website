@@ -17,8 +17,8 @@ export function LiveSignIn({ error, onNewCode, pairing }: LiveSignInProps) {
       <div className="flex w-full max-w-lg flex-col items-center gap-6 rounded-2xl bg-white p-8 text-center text-black">
         <h1 className="font-oswald text-3xl font-bold">Host a live quiz</h1>
         <p className="font-redhat text-muted-foreground">
-          Sign in from the SASE app: scan this code with your phone&apos;s camera, or open <strong>Officer Tools → Host Quiz</strong> and enter the
-          number. Only officers can host.
+          Sign in from the SASE app: scan this code with your phone&apos;s camera, or open <strong>Officer Tools → Host Quiz on Website</strong> and
+          enter the number. Only officers can host.
         </p>
         {pairing ? (
           <>

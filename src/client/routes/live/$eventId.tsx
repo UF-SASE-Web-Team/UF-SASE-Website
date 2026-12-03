@@ -1,11 +1,8 @@
 import { fetchGbm, listLibraryQuizzes } from "@client/api/liveQuiz";
-import { HostControls } from "@components/live/HostControls";
-import { ProjectorLobby } from "@components/live/ProjectorLobby";
-import { ProjectorQuestion } from "@components/live/ProjectorQuestion";
-import { ProjectorStandings } from "@components/live/ProjectorStandings";
+import { Projector } from "@components/live/Projector";
 import { QuizEditor } from "@components/live/QuizEditor";
 import { useLiveQuizEditor } from "@hooks/useLiveQuizEditor";
-import { useLiveQuizHost, type HostView } from "@hooks/useLiveQuizHost";
+import { useLiveQuizHost } from "@hooks/useLiveQuizHost";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@ui/button";
@@ -17,39 +14,11 @@ export const Route = createFileRoute("/live/$eventId")({
 
 function LiveEventPage() {
   const { eventId } = Route.useParams();
-  const host = useLiveQuizHost(eventId);
+  const host = useLiveQuizHost({ eventId });
 
   if (host.loading) return <div className="p-10 text-center font-redhat">Loading…</div>;
   if (host.state) return <Projector host={host} state={host.state} />;
   return <EditQuiz eventId={eventId} onStart={host.start} starting={host.busy} hostError={host.error} />;
-}
-
-function Projector({ host, state }: { host: ReturnType<typeof useLiveQuizHost>; state: HostView }) {
-  return (
-    <div className="flex min-h-screen flex-col bg-[#141B4B] text-white">
-      <div className="flex flex-1 flex-col p-8 md:p-12">
-        {state.status === "lobby" && <ProjectorLobby title={state.title} participantCount={state.participant_count} />}
-        {(state.status === "question" || state.status === "reveal") && <ProjectorQuestion state={state} offsetMs={state.offsetMs} now={host.now} />}
-        {(state.status === "leaderboard" || state.status === "ended") && (
-          <ProjectorStandings final={state.status === "ended"} rows={state.leaderboard ?? []} />
-        )}
-      </div>
-      {host.error && (
-        <p role="alert" className="bg-[#EE5637] px-6 py-2 font-redhat text-black">
-          {host.error}
-        </p>
-      )}
-      <HostControls
-        state={state}
-        busy={host.busy}
-        autoReveal={host.autoReveal}
-        onAutoRevealChange={host.setAutoReveal}
-        onNext={host.next}
-        onEnd={host.end}
-        onDone={host.dismiss}
-      />
-    </div>
-  );
 }
 
 interface EditQuizProps {

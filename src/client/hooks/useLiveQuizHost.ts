@@ -30,12 +30,20 @@ export function useNow(intervalMs = 250) {
 
 export const msUntil = (iso: string | null, offsetMs: number, now: number) => (iso ? Date.parse(iso) - (now + offsetMs) : 0);
 
+// The server clock estimate from the quickest request so far, per game. A slow
+// request can be off by half its round trip, so re-syncing on every poll made
+// the countdown jump.
+const clockSync = new Map<string, { offsetMs: number; roundTripMs: number }>();
+
 async function fetchHostView(sessionId: string): Promise<HostView> {
   const sentAt = Date.now();
   const state = await fetchHostState(sessionId);
   const receivedAt = Date.now();
-  const offsetMs = state.server_now ? Date.parse(state.server_now) - (sentAt + receivedAt) / 2 : 0;
-  return { ...state, offsetMs };
+  const best = clockSync.get(sessionId);
+  if (state.server_now && (!best || receivedAt - sentAt <= best.roundTripMs)) {
+    clockSync.set(sessionId, { offsetMs: Date.parse(state.server_now) - (sentAt + receivedAt) / 2, roundTripMs: receivedAt - sentAt });
+  }
+  return { ...state, offsetMs: clockSync.get(sessionId)?.offsetMs ?? 0 };
 }
 
 /**

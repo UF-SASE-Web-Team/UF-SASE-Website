@@ -1,46 +1,73 @@
-import type { HostPairing } from "@client/api/liveQuiz";
-import { Button } from "@ui/button";
-import { QRCodeSVG } from "qrcode.react";
+import { imageUrls } from "@/client/assets/imageUrls";
+import { AnswerShapesBackdrop } from "@components/live/AnswerShapesBackdrop";
+import { useState, type FormEvent } from "react";
 
 interface LiveSignInProps {
-  pairing: HostPairing | null;
   error: string | null;
-  onNewCode: () => void;
+  busy: boolean;
+  onSignIn: (identifier: string, password: string) => void;
 }
 
-/** Signed out: an officer approves this code in the SASE app to sign the page in. */
-export function LiveSignIn({ error, onNewCode, pairing }: LiveSignInProps) {
-  const appLink = pairing ? `ufsasemobile://admin/host?code=${pairing.code}` : "";
+const FIELD =
+  "h-14 w-full rounded-xl bg-white px-4 font-redhat text-lg text-[#141B4B] placeholder:text-[#141B4B]/50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white/60";
+
+/** Signed out: an officer signs in with their SASE app account to build and host quizzes. */
+export function LiveSignIn({ busy, error, onSignIn }: LiveSignInProps) {
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const ready = identifier.trim() !== "" && password !== "";
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (ready && !busy) onSignIn(identifier, password);
+  };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#141B4B] p-6">
-      <div className="flex w-full max-w-lg flex-col items-center gap-6 rounded-2xl bg-white p-8 text-center text-black">
-        <h1 className="font-oswald text-3xl font-bold">Host a live quiz</h1>
-        <p className="font-redhat text-muted-foreground">
-          Sign in from the SASE app: scan this code with your phone&apos;s camera, or open <strong>Officer Tools → Host Quiz on Website</strong> and
-          enter the number. Only officers can host.
-        </p>
-        {pairing ? (
-          <>
-            <QRCodeSVG value={appLink} size={200} level="M" aria-label="QR code to sign in from the SASE app" />
-            <p className="font-oswald text-6xl font-bold tracking-[0.2em]" aria-label={`Code ${pairing.code.split("").join(" ")}`}>
-              {pairing.code}
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#141B4B] p-8 text-white md:p-12">
+      <AnswerShapesBackdrop />
+      <img src={imageUrls["WhiteSASELogo.png"]} alt="SASE" className="relative h-12 w-auto self-start" />
+      <div className="relative flex flex-1 items-center justify-center">
+        <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <h1 className="font-oswald text-5xl font-bold">Host a live quiz</h1>
+            <p className="font-redhat text-lg text-white/75">Sign in with your SASE app account. Only officers can host.</p>
+          </div>
+          <label className="flex flex-col gap-2 font-redhat font-bold">
+            Username or email
+            <input
+              className={FIELD}
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              disabled={busy}
+            />
+          </label>
+          <label className="flex flex-col gap-2 font-redhat font-bold">
+            Password
+            <input
+              className={FIELD}
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              disabled={busy}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="rounded-xl bg-white/10 px-4 py-3 font-redhat">
+              {error}
             </p>
-            <p className="font-redhat text-sm text-muted-foreground" aria-live="polite">
-              Waiting for approval in the app… The code changes every 5 minutes.
-            </p>
-          </>
-        ) : (
-          !error && <p className="font-redhat">Getting a code…</p>
-        )}
-        {error && (
-          <p role="alert" className="font-redhat text-sm text-red-600">
-            {error}
-          </p>
-        )}
-        <Button variant="outline" onClick={onNewCode}>
-          New code
-        </Button>
+          )}
+          <button
+            type="submit"
+            disabled={!ready || busy}
+            className="h-14 rounded-xl bg-white font-redhat text-lg font-bold text-[#141B4B] transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
       </div>
     </div>
   );

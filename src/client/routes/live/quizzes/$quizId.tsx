@@ -1,6 +1,8 @@
 import { saveLibraryQuiz } from "@client/api/liveQuiz";
+import { Projector } from "@components/live/Projector";
 import { QuizEditor } from "@components/live/QuizEditor";
 import { useLibraryQuizEditor } from "@hooks/useLiveQuizEditor";
+import { useLiveQuizHost } from "@hooks/useLiveQuizHost";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui/button";
@@ -19,6 +21,8 @@ function LibraryQuizPage() {
   const queryClient = useQueryClient();
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  // Host this quiz now, without a GBM: members join with the code on screen.
+  const host = useLiveQuizHost(isNew ? null : { quizId });
 
   const save = async () => {
     const savedId = await editor.save();
@@ -42,6 +46,8 @@ function LibraryQuizPage() {
       setDuplicating(false);
     }
   };
+
+  if (host.state) return <Projector host={host} state={host.state} />;
 
   if (!isNew && !editor.loading && !editor.draft && !editor.error) {
     return (
@@ -71,16 +77,27 @@ function LibraryQuizPage() {
             {duplicating ? "Duplicating…" : "Duplicate"}
           </Button>
         )}
-        <Button className="bg-saseBlue text-white hover:bg-saseBlue/90" disabled={!editor.draft || editor.saving} onClick={() => void save()}>
+        <Button variant="outline" disabled={!editor.draft || editor.saving} onClick={() => void save()}>
           {editor.saving ? "Saving…" : editor.dirty ? "Save quiz" : "Saved"}
         </Button>
+        {!isNew && (
+          <Button
+            className="bg-saseBlue text-white hover:bg-saseBlue/90"
+            disabled={editor.dirty || editor.saving || host.busy}
+            onClick={host.start}
+            title={editor.dirty ? "Save the quiz first" : undefined}
+          >
+            {host.busy ? "Opening…" : "Host now"}
+          </Button>
+        )}
       </div>
       <p className="font-redhat text-muted-foreground">
-        To run it, open a GBM from the live quiz page and choose this quiz under &quot;Use a quiz from the library&quot;.
+        <strong>Host now</strong> runs it right away: the screen shows a code members enter in the SASE app. To run it at a GBM for checked-in members
+        instead, open the GBM from the live quiz page and choose this quiz under &quot;Use a quiz from the library&quot;.
       </p>
-      {(editor.error ?? duplicateError) && (
+      {(editor.error ?? duplicateError ?? host.error) && (
         <p role="alert" className="font-redhat text-red-600">
-          {editor.error ?? duplicateError}
+          {editor.error ?? duplicateError ?? host.error}
         </p>
       )}
       {editor.loading || !editor.draft ? (

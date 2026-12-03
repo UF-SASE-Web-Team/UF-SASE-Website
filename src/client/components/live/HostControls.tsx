@@ -39,6 +39,11 @@ export function HostControls({ autoReveal, busy, onAutoRevealChange, onDone, onE
       <span className="text-white/70">
         {state.participant_count} {state.participant_count === 1 ? "player" : "players"}
       </span>
+      {state.join_code && state.status !== "ended" && (
+        <span className="text-white/70">
+          Join code <span className="font-oswald text-xl font-bold tracking-widest text-white">{state.join_code}</span>
+        </span>
+      )}
       <label className="flex items-center gap-2 text-white/80">
         <input type="checkbox" className="size-4" checked={autoReveal} onChange={(event) => onAutoRevealChange(event.target.checked)} />
         Reveal automatically when time is up

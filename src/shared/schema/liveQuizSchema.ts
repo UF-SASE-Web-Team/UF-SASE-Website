@@ -17,7 +17,7 @@ export type QuizLeaderRow = z.infer<typeof quizLeaderRowSchema>;
 
 export const quizHostStateSchema = z.object({
   session_id: z.string(),
-  event_id: z.string(),
+  event_id: z.string().nullable(),
   title: z.string(),
   status: quizStatusSchema,
   question_count: z.number(),
@@ -35,6 +35,8 @@ export const quizHostStateSchema = z.object({
   correct_option: z.number().nullable(),
   explanation: z.string().nullable().optional(),
   option_counts: z.array(z.number()).nullable(),
+  // Only for games hosted from the library (no GBM): members join with it.
+  join_code: z.string().nullable().optional(),
   // Only from get_quiz_host_state.
   server_now: z.string().optional(),
   poll_ms: z.number().optional(),

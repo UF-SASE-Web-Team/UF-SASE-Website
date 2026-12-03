@@ -182,3 +182,20 @@ export async function applyLibraryQuizToGbm(quizId: string, eventId: string): Pr
   const { error } = await getSupabase().rpc("use_library_quiz", { p_quiz_id: quizId, p_event_id: eventId });
   fail(error);
 }
+
+/** Host a library quiz now, without a GBM. Returns the game, with its join code. */
+export async function startLibraryQuizSession(quizId: string): Promise<QuizHostState> {
+  const { data, error } = await getSupabase().rpc("start_library_quiz_session", { p_quiz_id: quizId });
+  fail(error);
+  return quizHostStateSchema.parse(data);
+}
+
+/** The game in progress for a library quiz, if any. */
+export async function fetchLibraryLiveSessionId(quizId: string): Promise<string | null> {
+  const { data, error } = await getSupabase().rpc("get_library_quiz_live_session", { p_quiz_id: quizId });
+  fail(error);
+  return z
+    .string()
+    .nullable()
+    .parse(data ?? null);
+}

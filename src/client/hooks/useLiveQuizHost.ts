@@ -1,4 +1,12 @@
-import { advanceQuizSession, endQuizSession, fetchHostState, fetchLiveSessionId, startQuizSession } from "@client/api/liveQuiz";
+import {
+  advanceQuizSession,
+  endQuizSession,
+  fetchHostState,
+  fetchLibraryLiveSessionId,
+  fetchLiveSessionId,
+  startLibraryQuizSession,
+  startQuizSession,
+} from "@client/api/liveQuiz";
 import type { QuizHostState } from "@schema/liveQuizSchema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -35,13 +43,22 @@ async function fetchHostView(sessionId: string): Promise<HostView> {
  * with auto-reveal on, reveals each question when time is up or everyone has
  * answered. Every other step waits for the host.
  */
-export function useLiveQuizHost(eventId: string) {
+export type HostTarget = { eventId: string } | { quizId: string } | null;
+
+export function useLiveQuizHost(target: HostTarget) {
   const queryClient = useQueryClient();
   const [autoReveal, setAutoReveal] = useState(true);
+  // A GBM's game, or a library quiz hosted on its own (null: nothing to host yet).
+  const sessionKey = !target
+    ? ["live-quiz-session", null]
+    : "eventId" in target
+      ? ["live-quiz-session", target.eventId]
+      : ["live-quiz-session", "quiz", target.quizId];
 
   const liveSession = useQuery({
-    queryKey: ["live-quiz-session", eventId],
-    queryFn: () => fetchLiveSessionId(eventId),
+    queryKey: sessionKey,
+    queryFn: () => (!target ? null : "eventId" in target ? fetchLiveSessionId(target.eventId) : fetchLibraryLiveSessionId(target.quizId)),
+    enabled: Boolean(target),
   });
   // Stays on the game this host started or advanced, even after it ends, so
   // the final results stay on screen until the host leaves them.
@@ -62,14 +79,20 @@ export function useLiveQuizHost(eventId: string) {
     void queryClient.invalidateQueries({ queryKey: ["live-quiz-host", next.session_id] });
   };
 
-  const start = useMutation({ mutationFn: () => startQuizSession(eventId), onSuccess: keep });
+  const start = useMutation({
+    mutationFn: () => {
+      if (!target) throw new Error("Save the quiz first.");
+      return "eventId" in target ? startQuizSession(target.eventId) : startLibraryQuizSession(target.quizId);
+    },
+    onSuccess: keep,
+  });
   const advance = useMutation({ mutationFn: (current: QuizHostState) => advanceQuizSession(current), onSuccess: keep });
   const end = useMutation({ mutationFn: (id: string) => endQuizSession(id), onSuccess: keep });
 
   /** Leave the final results and go back to the editor. */
   const dismiss = () => {
     setPinnedId(null);
-    queryClient.setQueryData(["live-quiz-session", eventId], null);
+    queryClient.setQueryData(sessionKey, null);
   };
 
   // Auto-reveal, once per question.
@@ -92,7 +115,7 @@ export function useLiveQuizHost(eventId: string) {
   return {
     state,
     now,
-    loading: liveSession.isLoading || (Boolean(sessionId) && host.isLoading),
+    loading: (Boolean(target) && liveSession.isLoading) || (Boolean(sessionId) && host.isLoading),
     error: error instanceof Error ? error.message : null,
     autoReveal,
     setAutoReveal,

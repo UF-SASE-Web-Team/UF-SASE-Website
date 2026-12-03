@@ -55,6 +55,7 @@ import { Route as ProfileAlumniBankImport } from './routes/profile/alumni-bank'
 import { Route as ProfileAdminImport } from './routes/profile/admin'
 import { Route as LiveEventIdImport } from './routes/live/$eventId'
 import { Route as UsersUsernameIdImport } from './routes/users/$username/$id'
+import { Route as LiveQuizzesQuizIdImport } from './routes/live/quizzes/$quizId'
 
 // Create/Update Routes
 
@@ -320,6 +321,12 @@ const UsersUsernameIdRoute = UsersUsernameIdImport.update({
   id: '/users/$username/$id',
   path: '/users/$username/$id',
   getParentRoute: () => rootRoute,
+} as any)
+
+const LiveQuizzesQuizIdRoute = LiveQuizzesQuizIdImport.update({
+  id: '/quizzes/$quizId',
+  path: '/quizzes/$quizId',
+  getParentRoute: () => LiveRouteRoute,
 } as any)
 
 // Populate the FileRoutesByPath interface
@@ -627,6 +634,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileIndexImport
       parentRoute: typeof ProfileRouteImport
     }
+    '/live/quizzes/$quizId': {
+      id: '/live/quizzes/$quizId'
+      path: '/quizzes/$quizId'
+      fullPath: '/live/quizzes/$quizId'
+      preLoaderRoute: typeof LiveQuizzesQuizIdImport
+      parentRoute: typeof LiveRouteImport
+    }
     '/users/$username/$id': {
       id: '/users/$username/$id'
       path: '/users/$username/$id'
@@ -642,11 +656,13 @@ declare module '@tanstack/react-router' {
 interface LiveRouteRouteChildren {
   LiveEventIdRoute: typeof LiveEventIdRoute
   LiveIndexRoute: typeof LiveIndexRoute
+  LiveQuizzesQuizIdRoute: typeof LiveQuizzesQuizIdRoute
 }
 
 const LiveRouteRouteChildren: LiveRouteRouteChildren = {
   LiveEventIdRoute: LiveEventIdRoute,
   LiveIndexRoute: LiveIndexRoute,
+  LiveQuizzesQuizIdRoute: LiveQuizzesQuizIdRoute,
 }
 
 const LiveRouteRouteWithChildren = LiveRouteRoute._addFileChildren(
@@ -719,6 +735,7 @@ export interface FileRoutesByFullPath {
   '/profile/settings': typeof ProfileSettingsRoute
   '/live/': typeof LiveIndexRoute
   '/profile/': typeof ProfileIndexRoute
+  '/live/quizzes/$quizId': typeof LiveQuizzesQuizIdRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
 
@@ -764,6 +781,7 @@ export interface FileRoutesByTo {
   '/profile/settings': typeof ProfileSettingsRoute
   '/live': typeof LiveIndexRoute
   '/profile': typeof ProfileIndexRoute
+  '/live/quizzes/$quizId': typeof LiveQuizzesQuizIdRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
 
@@ -812,6 +830,7 @@ export interface FileRoutesById {
   '/profile/settings': typeof ProfileSettingsRoute
   '/live/': typeof LiveIndexRoute
   '/profile/': typeof ProfileIndexRoute
+  '/live/quizzes/$quizId': typeof LiveQuizzesQuizIdRoute
   '/users/$username/$id': typeof UsersUsernameIdRoute
 }
 
@@ -861,6 +880,7 @@ export interface FileRouteTypes {
     | '/profile/settings'
     | '/live/'
     | '/profile/'
+    | '/live/quizzes/$quizId'
     | '/users/$username/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -905,6 +925,7 @@ export interface FileRouteTypes {
     | '/profile/settings'
     | '/live'
     | '/profile'
+    | '/live/quizzes/$quizId'
     | '/users/$username/$id'
   id:
     | '__root__'
@@ -951,6 +972,7 @@ export interface FileRouteTypes {
     | '/profile/settings'
     | '/live/'
     | '/profile/'
+    | '/live/quizzes/$quizId'
     | '/users/$username/$id'
   fileRoutesById: FileRoutesById
 }
@@ -1088,7 +1110,8 @@ export const routeTree = rootRoute
       "filePath": "live/route.tsx",
       "children": [
         "/live/$eventId",
-        "/live/"
+        "/live/",
+        "/live/quizzes/$quizId"
       ]
     },
     "/profile": {
@@ -1229,6 +1252,10 @@ export const routeTree = rootRoute
     "/profile/": {
       "filePath": "profile/index.tsx",
       "parent": "/profile"
+    },
+    "/live/quizzes/$quizId": {
+      "filePath": "live/quizzes/$quizId.tsx",
+      "parent": "/live"
     },
     "/users/$username/$id": {
       "filePath": "users/$username/$id.tsx"

@@ -1,5 +1,14 @@
 import { getSupabase } from "@client/utils/supabase";
-import { gbmEventSchema, quizDraftSchema, quizHostStateSchema, type GbmEvent, type QuizDraft, type QuizHostState } from "@schema/liveQuizSchema";
+import {
+  gbmEventSchema,
+  libraryQuizSummarySchema,
+  quizDraftSchema,
+  quizHostStateSchema,
+  type GbmEvent,
+  type LibraryQuizSummary,
+  type QuizDraft,
+  type QuizHostState,
+} from "@schema/liveQuizSchema";
 import { z } from "zod";
 
 // Live quiz host. Talks to the SASE app's Supabase project; the database
@@ -134,4 +143,42 @@ export async function endQuizSession(sessionId: string): Promise<QuizHostState> 
   const { data, error } = await getSupabase().rpc("end_quiz_session", { p_session_id: sessionId });
   fail(error);
   return quizHostStateSchema.parse(data);
+}
+
+// Library: reusable quizzes, not tied to a GBM ------------------------------
+
+export async function listLibraryQuizzes(): Promise<Array<LibraryQuizSummary>> {
+  const { data, error } = await getSupabase().rpc("list_library_quizzes");
+  fail(error);
+  return z.array(libraryQuizSummarySchema).parse(data ?? []);
+}
+
+export async function fetchLibraryQuiz(quizId: string): Promise<QuizDraft | null> {
+  const { data, error } = await getSupabase().rpc("get_library_quiz", { p_quiz_id: quizId });
+  fail(error);
+  return data ? quizDraftSchema.parse(data) : null;
+}
+
+/** Create (no id) or update a library quiz. Returns its id. */
+export async function saveLibraryQuiz(quizId: string | null, draft: QuizDraft): Promise<string> {
+  const parsed = quizDraftSchema.parse(draft);
+  const { data, error } = await getSupabase().rpc("save_library_quiz", {
+    p_quiz_id: quizId,
+    p_title: parsed.title,
+    p_description: parsed.description ?? null,
+    p_questions: parsed.questions,
+  });
+  fail(error);
+  return z.string().parse(data);
+}
+
+export async function deleteLibraryQuiz(quizId: string): Promise<void> {
+  const { error } = await getSupabase().rpc("delete_library_quiz", { p_quiz_id: quizId });
+  fail(error);
+}
+
+/** Copy a library quiz into a GBM, replacing the GBM's quiz. */
+export async function applyLibraryQuizToGbm(quizId: string, eventId: string): Promise<void> {
+  const { error } = await getSupabase().rpc("use_library_quiz", { p_quiz_id: quizId, p_event_id: eventId });
+  fail(error);
 }

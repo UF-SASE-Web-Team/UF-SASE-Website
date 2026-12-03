@@ -33,6 +33,7 @@ export const quizHostStateSchema = z.object({
   question_started_at: z.string().nullable(),
   question_ends_at: z.string().nullable(),
   correct_option: z.number().nullable(),
+  explanation: z.string().nullable().optional(),
   option_counts: z.array(z.number()).nullable(),
   // Only from get_quiz_host_state.
   server_now: z.string().optional(),
@@ -51,6 +52,8 @@ export const quizQuestionDraftSchema = z
       .max(4, "Give 2 to 4 answers."),
     correct_option: z.number().int().min(0),
     time_limit_seconds: z.number().int().min(5, "Allow at least 5 seconds.").max(120, "Allow at most 120 seconds."),
+    // Shown on the projector and phones after the reveal.
+    explanation: z.string().trim().max(300, "Keep the explanation under 300 characters.").nullish(),
   })
   .refine((question) => question.correct_option < question.options.length, {
     message: "Mark the correct answer.",
@@ -60,6 +63,7 @@ export type QuizQuestionDraft = z.infer<typeof quizQuestionDraftSchema>;
 
 export const quizDraftSchema = z.object({
   title: z.string().trim().min(1, "Give the quiz a title.").max(80, "Keep the title under 80 characters."),
+  description: z.string().trim().max(300, "Keep the description under 300 characters.").nullish(),
   questions: z.array(quizQuestionDraftSchema).min(1, "Add at least one question.").max(30, "A quiz can have up to 30 questions."),
 });
 export type QuizDraft = z.infer<typeof quizDraftSchema>;
@@ -71,3 +75,13 @@ export const gbmEventSchema = z.object({
   ends_at: z.string(),
 });
 export type GbmEvent = z.infer<typeof gbmEventSchema>;
+
+export const libraryQuizSummarySchema = z.object({
+  quiz_id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  question_count: z.number(),
+  updated_at: z.string(),
+  created_by_name: z.string().nullable(),
+});
+export type LibraryQuizSummary = z.infer<typeof libraryQuizSummarySchema>;

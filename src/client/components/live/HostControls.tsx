@@ -36,10 +36,13 @@ export function HostControls({ autoReveal, busy, onAutoRevealChange, onDone, onE
 
   return (
     <div className="flex flex-wrap items-center gap-4 border-t border-white/20 bg-black/30 px-6 py-4 font-redhat">
-      <span className="text-white/70">
-        {state.participant_count} {state.participant_count === 1 ? "player" : "players"}
-      </span>
-      {state.join_code && state.status !== "ended" && (
+      {/* The lobby already shows the player count and join code, large. */}
+      {state.status !== "lobby" && (
+        <span className="text-white/70">
+          {state.participant_count} {state.participant_count === 1 ? "player" : "players"}
+        </span>
+      )}
+      {state.join_code && state.status !== "ended" && state.status !== "lobby" && (
         <span className="text-white/70">
           Join code <span className="font-oswald text-xl font-bold tracking-widest text-white">{state.join_code}</span>
         </span>
@@ -65,12 +68,12 @@ export function HostControls({ autoReveal, busy, onAutoRevealChange, onDone, onE
           </Button>
         )}
         {state.status === "ended" && (
-          <Button className="bg-[#FFC42F] px-8 text-black hover:bg-[#FFC42F]/90" onClick={onDone}>
+          <Button className="bg-white px-8 text-[#141B4B] hover:bg-white/90" onClick={onDone}>
             Back to quiz editor
           </Button>
         )}
         {label && (
-          <Button className="bg-[#FFC42F] px-8 text-black hover:bg-[#FFC42F]/90" disabled={busy} onClick={onNext}>
+          <Button className="bg-white px-8 text-[#141B4B] hover:bg-white/90" disabled={busy} onClick={onNext}>
             {label}
           </Button>
         )}

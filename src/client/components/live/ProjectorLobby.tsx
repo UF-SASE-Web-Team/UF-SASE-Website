@@ -23,27 +23,29 @@ export function ProjectorLobby({ joinCode, participantCount, title }: ProjectorL
           </p>
         </div>
 
-        <h1 className="mt-10 font-oswald text-6xl font-bold leading-tight md:text-7xl">{title}</h1>
+        <h1 className="mt-[4vh] font-oswald text-[clamp(2.25rem,8vh,4.5rem)] font-bold leading-tight">{title}</h1>
 
         {joinCode ? (
-          <div className="flex flex-1 flex-col items-center gap-10 md:flex-row md:gap-20">
-            <div className="rounded-3xl bg-white p-6">
+          // Sized from the viewport height so the row never grows into the title on a short screen.
+          <div className="mt-[4vh] flex flex-1 flex-col items-center gap-10 md:flex-row md:gap-16">
+            <div className="size-[clamp(11rem,42vh,22rem)] shrink-0 rounded-3xl bg-white p-[clamp(0.75rem,2.5vh,1.5rem)]">
               <QRCodeSVG
                 value={`ufsasemobile://quiz/join?code=${joinCode}`}
                 size={320}
                 level="M"
                 fgColor="#141B4B"
+                className="size-full"
                 aria-label="QR code to join in the SASE app"
               />
             </div>
-            <div className="flex flex-col gap-4">
-              <p className="font-redhat text-2xl text-white/75 md:text-3xl">
+            <div className="flex min-w-0 flex-col gap-4">
+              <p className="font-redhat text-[clamp(1.125rem,3.2vh,1.875rem)] text-white/75">
                 Scan with your phone, or open the SASE app,
                 <br />
                 tap <span className="font-bold text-white">Join a live quiz</span> and enter
               </p>
               <p
-                className="font-oswald text-9xl font-bold leading-none tracking-[0.1em] md:text-[11rem]"
+                className="font-oswald text-[clamp(4rem,min(12vw,24vh),11rem)] font-bold leading-none tracking-[0.1em]"
                 aria-label={`Game code ${joinCode.split("").join(" ")}`}
               >
                 {joinCode}

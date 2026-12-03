@@ -1,21 +1,14 @@
-import { claimHostPairing, createHostPairing, fetchIsOfficer, signOutOfLiveQuiz, type HostPairing } from "@client/api/liveQuiz";
+import { fetchIsOfficer, signInToLiveQuiz, signOutOfLiveQuiz } from "@client/api/liveQuiz";
 import { getSupabase, isLiveQuizConfigured } from "@client/utils/supabase";
 import { useCallback, useEffect, useState } from "react";
 
 export type LiveQuizAuthStatus = "loading" | "unconfigured" | "signed-out" | "officer";
 
-const CLAIM_POLL_MS = 2000;
-
-/**
- * Officer sign-in for /live, done from the SASE app: the page shows a code,
- * an officer approves it in the app, and this browser is signed in as them.
- */
+/** Officer sign-in for /live, with the officer's own SASE app account. */
 export function useLiveQuizAuth() {
   const [status, setStatus] = useState<LiveQuizAuthStatus>("loading");
   const [error, setError] = useState<string | null>(null);
-  const [pairing, setPairing] = useState<HostPairing | null>(null);
-  // Bumped to ask for a fresh code (after one expires or on retry).
-  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   const confirmOfficer = useCallback(async () => {
     if (await fetchIsOfficer()) {
@@ -51,49 +44,26 @@ export function useLiveQuizAuth() {
     };
   }, [confirmOfficer]);
 
-  // While signed out: get a code, then wait for an officer to approve it.
-  useEffect(() => {
-    if (status !== "signed-out") return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const poll = async (current: HostPairing) => {
-      try {
-        const result = await claimHostPairing(current);
-        if (!active) return;
-        if (result === "approved") {
-          setPairing(null);
-          await confirmOfficer();
-        } else if (result === "expired") {
-          setAttempt((n) => n + 1);
-        } else {
-          timer = setTimeout(() => void poll(current), CLAIM_POLL_MS);
-        }
-      } catch (cause) {
-        if (!active) return;
-        setError(cause instanceof Error ? cause.message : "Couldn't check the code.");
-        timer = setTimeout(() => void poll(current), CLAIM_POLL_MS * 2);
-      }
-    };
-
-    createHostPairing()
-      .then((next) => {
-        if (!active) return;
-        setPairing(next);
-        timer = setTimeout(() => void poll(next), CLAIM_POLL_MS);
-      })
-      .catch((cause) => active && setError(cause instanceof Error ? cause.message : "Couldn't get a sign-in code."));
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [attempt, confirmOfficer, status]);
+  const signIn = async (identifier: string, password: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await signInToLiveQuiz(identifier, password);
+      if (result === "ok") await confirmOfficer();
+      else if (result === "unconfirmed") setError("Verify your email in the SASE app first, then sign in here.");
+      else setError("That username or password isn't right.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn't sign in. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const signOut = async () => {
     await signOutOfLiveQuiz();
     setStatus("signed-out");
   };
 
-  return { status, error, pairing, newCode: () => setAttempt((n) => n + 1), signOut };
+  return { status, error, busy, signIn, signOut };
 }
